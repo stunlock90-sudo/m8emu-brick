@@ -2,32 +2,39 @@
 
 ## Known starting point
 
-The prior KNULLI/PortMaster package is useful as diagnostic evidence, not as a stable base to ship. It launched the UI and accepted some navigation, then the entire handheld locked up. No log file survived.
+The prior KNULLI/PortMaster package is diagnostic evidence, not a stable base to ship. It launched the UI and accepted some navigation, then the entire handheld locked up. No log file survived.
 
-The prior launcher selected `SDL_VIDEODRIVER=mali`, relied on KNULLI's system SDL2, used PortMaster controls/cleanup when available, and wrote logs beside the app. These details describe that package only; they are not assumptions about MustardOS or stock firmware.
+The prior launcher selected `SDL_VIDEODRIVER=mali`, relied on KNULLI's system SDL2, used PortMaster controls/cleanup when available, and wrote logs beside the app. Those details describe that package only; they are not assumptions about MustardOS.
+
+A user-provided diagnostic report has now measured the target as MustardOS 2606.0 (ANDROMEDA), ARM64, kernel 4.9.191, glibc 2.44, with SDL2 libraries, framebuffer/DRM nodes, ALSA, and a muOS input device. See [mustardos-target-diagnostics.md](mustardos-target-diagnostics.md).
+
+The measured glibc 2.44 is newer than the previous package's maximum requirement of GLIBC 2.38. Therefore, glibc version is not the leading compatibility concern on this MustardOS image. The SDL/video backend and device-driver behavior remain unverified.
 
 The macOS source archive contains a different SDL3 host and references Git submodules. The archive does not contain initialized submodule working trees. Before building from it, pin and retrieve the exact dependency revisions and inspect their build/licensing requirements.
 
 ## Stage 0 — source and target inventory
 
-- [ ] Record exact TrimUI Brick model/revision and firmware distribution/version.
-- [ ] Record the selected OS (MustardOS, stock, or another supported image), kernel, architecture, libc, and available graphics/audio interfaces.
-- [ ] Inventory the previous package's executable and shared-library dependencies.
+- [x] Record firmware distribution/version, kernel, architecture, libc, and visible graphics/audio/input interfaces for the current MustardOS installation.
+- [ ] Record exact retail hardware revision (the diagnostic only reports device-tree model `sun50iw10`).
+- [x] Inventory the previous package's executable and shared-library dependencies.
 - [ ] Confirm source/dependency licenses and pin every dependency revision.
+- [ ] Determine the supported SDL video backend and runtime version on MustardOS.
 - [ ] Keep firmware binaries out of Git.
 
 **Exit condition:** a reproducible target description and a source tree with all required dependencies identified.
 
-## Stage 1 — safe diagnostic executable
+## Stage 1 — safe host diagnostic executable
 
-- [ ] Build an ARM64 Linux executable against a documented sysroot.
+- [ ] Build a minimal ARM64 SDL2 diagnostic host for the measured MustardOS runtime, or deliberately provide and validate another SDL version.
+- [ ] Report SDL compile-time/runtime versions and selected video backend.
+- [ ] Test video initialization/window creation/destruction and clean exit without starting M8 firmware execution.
+- [ ] Enumerate SDL input devices and report names/types; do not assume a button map.
+- [ ] Initialize and close audio; report actual device and format.
+- [ ] Write logs to persistent SD-card storage and support a clean timeout/exit.
+- [ ] Only after the diagnostic host passes, integrate the M8 host/runtime.
 - [ ] Prefer reference emulation; disable experimental native/AOT acceleration initially.
-- [ ] Use the target OS's supported SDL/backend rather than assuming SDL2 and SDL3 are interchangeable.
-- [ ] Log startup, library versions, display initialization, input device discovery, audio device format, firmware path, and shutdown to persistent storage.
-- [ ] Install signal/exit handling and ensure the launcher returns to the frontend.
-- [ ] Add a diagnostic mode that does not start firmware execution.
 
-**Exit condition:** the app starts, reports diagnostics, and exits repeatedly without freezing or leaving the frontend unusable.
+**Exit condition:** the host starts, reports diagnostics, and exits repeatedly without freezing or leaving the frontend unusable.
 
 ## Stage 2 — isolate host subsystems
 
