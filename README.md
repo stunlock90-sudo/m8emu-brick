@@ -10,18 +10,21 @@ Run M8EMU on the TrimUI Brick with reliable display, controls, audio, storage, a
 
 ## Current evidence
 
-- A previous KNULLI/PortMaster package reached the M8EMU interface and allowed firmware selection and page navigation.
+- The current target has been measured on MustardOS 2606.0 (ANDROMEDA): ARM64, Linux 4.9.191, glibc 2.44, SDL2 libraries, framebuffer/DRM device nodes, ALSA, and a muOS input device. See [the target diagnostics](docs/mustardos-target-diagnostics.md).
+- The previous KNULLI/PortMaster package reached the M8EMU interface and allowed firmware selection and page navigation.
 - That build then caused a full-device lockup. No usable log survived.
-- A full-device lockup is not enough evidence to identify the cause. It could involve the application, graphics/audio driver, kernel, or device resource handling.
-- The earlier package used an SDL2 host and system-provided SDL2. The macOS source tree uses an SDL3 desktop host. These host layers must not be mixed casually.
+- The previous package's maximum GLIBC symbol requirement was 2.38, below the measured MustardOS glibc 2.44. This rules out that specific glibc-version mismatch on this image, but does not establish full package compatibility or explain the lockup.
+- SDL2 libraries are present on MustardOS. The working SDL video backend and runtime version have not yet been tested.
+- The macOS source tree uses an SDL3 desktop host and references Git submodules. The SDL2 and SDL3 host layers must not be mixed casually.
 
 ## Development approach
 
 1. Establish a reproducible ARM64 Linux build and record the target OS, libc, compiler, and linked libraries.
-2. Start with conservative/reference execution and a minimal diagnostic host; do not enable experimental native acceleration until baseline stability is demonstrated.
-3. Validate display, input, audio, storage, and firmware as separate milestones.
-4. Add persistent SD-card diagnostics and clean shutdown handling before extended playback tests.
-5. Test on the actual TrimUI Brick and record results, including failures.
+2. Build a minimal SDL host diagnostic first; test video, input, and audio separately without running firmware.
+3. Start with conservative/reference execution and a minimal diagnostic host; do not enable experimental native acceleration until baseline stability is demonstrated.
+4. Validate display, input, audio, storage, and firmware as separate milestones.
+5. Add persistent SD-card diagnostics and clean shutdown handling before extended playback tests.
+6. Test on the actual TrimUI Brick and record results, including failures.
 
 See [docs/bring-up-plan.md](docs/bring-up-plan.md) for the staged plan.
 
