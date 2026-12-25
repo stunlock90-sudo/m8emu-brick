@@ -1,0 +1,66 @@
+name: Build SDL2 diagnostic (ARM64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "diagnostics/**"
+      - ".github/workflows/sdl2-diagnostic-arm64.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Ubuntu 22.04 ARM64 provides an older glibc baseline than MustardOS 2.44.
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install SDL2 development files
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libsdl2-dev binutils
+
+      - name: Build ARM64 probe
+        run: |
+          chmod +x diagnostics/build.sh diagnostics/run-on-brick.sh
+          diagnostics/build.sh "$PWD/dist"
+          test "$(dpkg --print-architecture)" = "arm64"
+          file dist/m8emu-brick-sdl2-probe
+          readelf -h dist/m8emu-brick-sdl2-probe | grep -E 'Class:|Machine:'
+          echo "Maximum GLIBC symbol requirement:"
+          objdump -T dist/m8emu-brick-sdl2-probe | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1 || true
+          ldd dist/m8emu-brick-sdl2-probe
+
+      - name: Assemble SD-card package
+        run: |
+          mkdir -p package/m8emu-brick-sdl2-test
+          cp dist/m8emu-brick-sdl2-probe diagnostics/run-on-brick.sh package/m8emu-brick-sdl2-test/
+          cat > package/m8emu-brick-sdl2-test/README.txt <<'EOF'
+          m8emu-brick SDL2 diagnostic package
+
+          Copy this entire folder to your SD card. From a shell, enter the folder
+          and run one test at a time:
+            ./run-on-brick.sh input
+            ./run-on-brick.sh audio
+            ./run-on-brick.sh video
+
+          Start with input, then audio, and leave video for last. Each test writes
+          a timestamped sdl2-<mode>-*.log file beside the executable.
+
+          This package does not load M8 firmware. Do not run video if input or
+          audio testing caused instability. The probe has a 15-second process
+          watchdog, but it cannot recover a kernel or hardware lockup.
+          EOF
+          chmod +x package/m8emu-brick-sdl2-test/run-on-brick.sh
+          tar -C package -czf m8emu-brick-sdl2-test-arm64.tar.gz m8emu-brick-sdl2-test
+
+      - name: Upload ARM64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: m8emu-brick-sdl2-test-arm64
+          path: m8emu-brick-sdl2-test-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
