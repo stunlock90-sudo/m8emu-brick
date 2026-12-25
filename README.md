@@ -35,3 +35,9 @@ This repository does not include M8 firmware. Obtain firmware through the approp
 ## Build status
 
 Build instructions will be added after the source and dependency revisions are pinned and the Brick toolchain/sysroot is reproducible. A successful cross-compile alone will not count as hardware validation.
+
+## SDL2 diagnostic milestone
+
+The first isolated ARM64 SDL2 probe and its GitHub Actions build workflow are in [diagnostics/](diagnostics/) and [.github/workflows/sdl2-diagnostic-arm64.yml](.github/workflows/sdl2-diagnostic-arm64.yml). See [the build and test instructions](docs/sdl2-diagnostic.md).
+
+The workflow has been added but has **not yet been run**. No ARM64 artifact is claimed until GitHub Actions completes successfully. Hardware testing must begin with the input mode, then audio, then video, one at a time. The probe does not load M8 firmware.
